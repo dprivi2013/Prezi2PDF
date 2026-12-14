@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Prezi → PDF · Mini-App Istantanea</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #151f32;
+      --surface-2: #1e293b;
+      --border: rgba(148, 163, 184, 0.16);
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --success: #10b981;
+      --danger: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --radius: 22px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: radial-gradient(circle at 50% -10%, #1e3a8a 0%, var(--bg) 55%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      overscroll-behavior-y: none;
+    }
+
+    .app-shell {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      padding: env(safe-area-inset-top, 16px) 18px calc(env(safe-area-inset-bottom, 16px) + 20px);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 16px;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .app-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #3b82f6, #6366f1);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 8px 20px rgba(59, 130, 246, 0.35);
+      flex-shrink: 0;
+    }
+
+    .app-icon svg {
+      width: 22px;
+      height: 22px;
+      color: #fff;
+    }
+
+    .brand-text h1 {
+      font-size: 1.12rem;
+      font-weight: 700;
+      margin: 0;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-text span {
+      font-size: 0.76rem;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .pill-instant {
+      font-size: 0.68rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.16);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.3);
+    }
+
+    .card {
+      background: rgba(21, 31, 50, 0.88);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.32);
+    }
+
+    .label {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #cbd5e1;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .input-group {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .url-input {
+      flex: 1;
+      min-width: 0;
+      background: var(--surface-2);
+      border: 1.5px solid var(--border);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 13px 14px;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.18s, box-shadow 0.18s;
+    }
+
+    .url-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.22);
+    }
+
+    .paste-btn {
+      background: var(--surface-2);
+      border: 1.5px solid var(--border);
+      color: #cbd5e1;
+      border-radius: 14px;
+      padding: 0 14px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.15s, border-color 0.15s;
+      flex-shrink: 0;
+    }
+
+    .paste-btn:active {
+      transform: scale(0.97);
+      background: #283548;
+    }
+
+    .quality-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .q-opt {
+      flex: 1;
+      background: var(--surface-2);
+      border: 1.5px solid var(--border);
+      border-radius: 13px;
+      padding: 9px 10px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s;
+    }
+
+    .q-opt input {
+      display: none;
+    }
+
+    .q-opt.active {
+      border-color: var(--primary);
+      background: rgba(59, 130, 246, 0.15);
+    }
+
+    .q-opt strong {
+      display: block;
+      font-size: 0.83rem;
+      color: var(--text);
+    }
+
+    .q-opt small {
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+
+    .primary-btn {
+      width: 100%;
+      border: none;
+      border-radius: 15px;
+      padding: 15px 18px;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #fff;
+      background: linear-gradient(135deg, #3b82f6, #4f46e5);
+      box-shadow: 0 10px 24px rgba(59, 130, 246, 0.35);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      transition: transform 0.14s, opacity 0.14s;
+      text-decoration: none;
+    }
+
+    .primary-btn:active {
+      transform: scale(0.98);
+    }
+
+    .primary-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .download-btn {
+      background: linear-gradient(135deg, #10b981, #059669);
+      box-shadow: 0 10px 24px rgba(16, 185, 129, 0.32);
+    }
+
+    .secondary-btn {
+      width: 100%;
+      margin-top: 10px;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 13px;
+      padding: 11px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .status-card {
+      display: none;
+    }
+
+    .status-card.visible {
+      display: block;
+      animation: fadeUp 0.25s ease-out;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .status-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 8px;
+      gap: 8px;
+    }
+
+    .pres-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .pct-badge {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #93c5fd;
+      flex-shrink: 0;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 9px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #3b82f6, #818cf8);
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .progress-fill.done {
+      background: linear-gradient(90deg, #10b981, #34d399);
+    }
+
+    .status-msg {
+      font-size: 0.83rem;
+      color: var(--muted);
+      margin-bottom: 14px;
+      min-height: 1.2em;
+    }
+
+    .preview-box {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #090e1a;
+      border-radius: 13px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      position: relative;
+      display: none;
+      margin-bottom: 14px;
+    }
+
+    .preview-box.visible {
+      display: block;
+    }
+
+    .preview-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .slide-chip {
+      position: absolute;
+      bottom: 8px;
+      right: 8px;
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(6px);
+      color: #f8fafc;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.14);
+    }
+
+    .error-banner {
+      display: none;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+      padding: 12px 14px;
+      border-radius: 13px;
+      font-size: 0.85rem;
+      margin-top: 12px;
+    }
+
+    .error-banner.visible {
+      display: block;
+    }
+
+    .result-actions {
+      display: none;
+    }
+
+    .result-actions.visible {
+      display: block;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .meta-item {
+      background: var(--surface-2);
+      border-radius: 12px;
+      padding: 9px;
+      text-align: center;
+      border: 1px solid var(--border);
+    }
+
+    .meta-item span {
+      display: block;
+      font-size: 0.68rem;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    .meta-item strong {
+      font-size: 0.86rem;
+      color: var(--text);
+    }
+
+    .footer-note {
+      text-align: center;
+      font-size: 0.74rem;
+      color: #64748b;
+      margin-top: auto;
+      padding-top: 8px;
+    }
+
+    .fullscreen-link {
+      display: none;
+      font-size: 0.75rem;
+      color: #93c5fd;
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand">
+        <div class="app-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <path d="M12 18v-6"></path>
+            <path d="m9 15 3 3 3-3"></path>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Prezi → PDF</h1>
+          <span>Web Mini-App · Zero installazione</span>
+        </div>
+      </div>
+      <a id="openFullscreenBtn" class="fullscreen-link" href="/" target="_blank" rel="noopener">Schermo intero ↗</a>
+      <span id="instantBadge" class="pill-instant">Instant</span>
+    </header>
+
+    <section class="card" id="formCard">
+      <div class="label">
+        <span>Link della presentazione Prezi</span>
+      </div>
+      <div class="input-group">
+        <input
+          type="url"
+          id="preziUrl"
+          class="url-input"
+          placeholder="https://prezi.com/view/..."
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+        />
+        <button type="button" class="paste-btn" id="pasteBtn" title="Incolla dagli appunti">
+          Incolla
+        </button>
+      </div>
+
+      <div class="label"><span>Qualità di esportazione</span></div>
+      <div class="quality-row" id="qualityRow">
+        <label class="q-opt active" data-val="auto">
+          <input type="radio" name="quality" value="auto" checked />
+          <strong>Automatica</strong>
+          <small>Ottimale (consigliata)</small>
+        </label>
+        <label class="q-opt" data-val="hd">
+          <input type="radio" name="quality" value="hd" />
+          <strong>Full HD</strong>
+          <small>Più veloce · leggera</small>
+        </label>
+        <label class="q-opt" data-val="4k">
+          <input type="radio" name="quality" value="4k" />
+          <strong>4K Retina</strong>
+          <small>Massima nitidezza</small>
+        </label>
+      </div>
+
+      <button type="button" class="primary-btn" id="convertBtn">
+        <span>Trasforma in PDF</span>
+      </button>
+
+      <div class="error-banner" id="errorBanner"></div>
+    </section>
+
+    <section class="card status-card" id="statusCard">
+      <div class="status-header">
+        <div class="pres-title" id="presTitle">Preparazione in corso...</div>
+        <div class="pct-badge" id="pctBadge">0%</div>
+      </div>
+
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+
+      <div class="status-msg" id="statusMsg">Connessione al server...</div>
+
+      <div class="preview-box" id="previewBox">
+        <img id="previewImg" alt="Anteprima slide in tempo reale" />
+        <div class="slide-chip" id="slideChip">Slide 1</div>
+      </div>
+
+      <div class="result-actions" id="resultActions">
+        <div class="meta-grid">
+          <div class="meta-item">
+            <span>Pagine</span>
+            <strong id="metaPages">-</strong>
+          </div>
+          <div class="meta-item">
+            <span>Dimensione</span>
+            <strong id="metaSize">-</strong>
+          </div>
+          <div class="meta-item">
+            <span>Qualità</span>
+            <strong id="metaRes">-</strong>
+          </div>
+        </div>
+
+        <a id="downloadLink" class="primary-btn download-btn" href="#" target="_blank" rel="noopener" download>
+          <span>Scarica PDF sul dispositivo</span>
+        </a>
+        <button type="button" class="secondary-btn" id="resetBtn">
+          Converti un altro Prezi
+        </button>
+      </div>
+    </section>
+
+    <footer class="footer-note">
+      Sessione temporanea · I file generati vengono rimossi automaticamente dopo il download.
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const inIframe = window.self !== window.top;
+      if (inIframe) {
+        document.getElementById("instantBadge").style.display = "none";
+        const fs = document.getElementById("openFullscreenBtn");
+        fs.href = window.location.href;
+        fs.style.display = "inline-block";
+      }
+
+      // Pre-fill URL if passed via ?url=... (e.g. Android Share Sheet or Notion link param)
+      const params = new URLSearchParams(window.location.search);
+      const sharedUrl = params.get("url") || params.get("text") || "";
+      const urlInput = document.getElementById("preziUrl");
+      if (sharedUrl && sharedUrl.includes("prezi.com")) {
+        const match = sharedUrl.match(/https?:\/\/[^\s"'<>]+prezi\.com[^\s"'<>]*/i);
+        urlInput.value = match ? match[0] : sharedUrl;
+      }
+
+      // Quality selector UI
+      let selectedQuality = "auto";
+      document.querySelectorAll(".q-opt").forEach((el) => {
+        el.addEventListener("click", () => {
+          document.querySelectorAll(".q-opt").forEach((o) => o.classList.remove("active"));
+          el.classList.add("active");
+          selectedQuality = el.dataset.val;
+        });
+      });
+
+      // Clipboard paste button
+      document.getElementById("pasteBtn").addEventListener("click", async () => {
+        try {
+          const text = await navigator.clipboard.readText();
+          if (text) urlInput.value = text.trim();
+          urlInput.focus();
+        } catch (_) {
+          urlInput.focus();
+          document.execCommand("paste");
+        }
+      });
+
+      const convertBtn = document.getElementById("convertBtn");
+      const errorBanner = document.getElementById("errorBanner");
+      const statusCard = document.getElementById("statusCard");
+      const presTitle = document.getElementById("presTitle");
+      const pctBadge = document.getElementById("pctBadge");
+      const progressFill = document.getElementById("progressFill");
+      const statusMsg = document.getElementById("statusMsg");
+      const previewBox = document.getElementById("previewBox");
+      const previewImg = document.getElementById("previewImg");
+      const slideChip = document.getElementById("slideChip");
+      const resultActions = document.getElementById("resultActions");
+      const downloadLink = document.getElementById("downloadLink");
+
+      let pollTimer = null;
+      let lastPreviewSeq = 0;
+
+      function showError(msg) {
+        errorBanner.textContent = msg;
+        errorBanner.classList.add("visible");
+      }
+
+      function clearError() {
+        errorBanner.textContent = "";
+        errorBanner.classList.remove("visible");
+      }
+
+      document.getElementById("resetBtn").addEventListener("click", () => {
+        statusCard.classList.remove("visible");
+        resultActions.classList.remove("visible");
+        previewBox.classList.remove("visible");
+        progressFill.classList.remove("done");
+        progressFill.style.width = "0%";
+        convertBtn.disabled = false;
+        urlInput.value = "";
+        urlInput.focus();
+      });
+
+      convertBtn.addEventListener("click", async () => {
+        clearError();
+        const url = urlInput.value.trim();
+        if (!url || !url.toLowerCase().includes("prezi.com")) {
+          showError("Inserisci un link Prezi valido (es. https://prezi.com/view/...).");
+          return;
+        }
+
+        convertBtn.disabled = true;
+        resultActions.classList.remove("visible");
+        previewBox.classList.remove("visible");
+        progressFill.classList.remove("done");
+        progressFill.style.width = "3%";
+        pctBadge.textContent = "3%";
+        presTitle.textContent = "Avvio conversione...";
+        statusMsg.textContent = "Invio richiesta al motore Prezi → PDF...";
+        statusCard.classList.add("visible");
+        lastPreviewSeq = 0;
+
+        try {
+          const resp = await fetch("/api/jobs", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ url, quality: selectedQuality }),
+          });
+          const data = await resp.json();
+          if (!resp.ok) {
+            throw new Error(data.error || "Errore durante l'avvio della conversione.");
+          }
+          startPolling(data.job_id);
+        } catch (err) {
+          convertBtn.disabled = false;
+          statusCard.classList.remove("visible");
+          showError(err.message || "Impossibile contattare il server.");
+        }
+      });
+
+      function startPolling(jobId) {
+        if (pollTimer) clearInterval(pollTimer);
+        pollTimer = setInterval(async () => {
+          try {
+            const r = await fetch(`/api/jobs/${jobId}`);
+            if (!r.ok) return;
+            const st = await r.json();
+
+            if (st.title) presTitle.textContent = st.title;
+            const pct = st.percent || 0;
+            pctBadge.textContent = `${pct}%`;
+            progressFill.style.width = `${pct}%`;
+            statusMsg.textContent = st.message || "";
+
+            if (st.preview_seq && st.preview_seq !== lastPreviewSeq) {
+              lastPreviewSeq = st.preview_seq;
+              previewImg.src = `/api/jobs/${jobId}/preview.jpg?seq=${st.preview_seq}`;
+              slideChip.textContent = `Slide ${st.slides || 1}`;
+              previewBox.classList.add("visible");
+            }
+
+            if (st.status === "done" && st.result) {
+              clearInterval(pollTimer);
+              pollTimer = null;
+              progressFill.classList.add("done");
+              progressFill.style.width = "100%";
+              pctBadge.textContent = "100%";
+              document.getElementById("metaPages").textContent = st.result.pages;
+              document.getElementById("metaSize").textContent = `${st.result.size_mb} MB`;
+              document.getElementById("metaRes").textContent = st.result.resolution;
+
+              const dlUrl = `/api/jobs/${jobId}/download`;
+              downloadLink.href = dlUrl;
+              downloadLink.setAttribute("download", st.result.filename || "Prezi.pdf");
+              resultActions.classList.add("visible");
+
+              // Trigger automatic download when running standalone (top-level tab on Android/PC)
+              if (!inIframe) {
+                const autoA = document.createElement("a");
+                autoA.href = dlUrl;
+                autoA.download = st.result.filename || "Prezi.pdf";
+                document.body.appendChild(autoA);
+                autoA.click();
+                autoA.remove();
+              }
+            } else if (st.status === "error") {
+              clearInterval(pollTimer);
+              pollTimer = null;
+              convertBtn.disabled = false;
+              showError(st.error || "Si è verificato un errore durante la conversione.");
+            }
+          } catch (_) {}
+        }, 900);
+      }
+    })();
+  </script>
+</body>
+</html>
