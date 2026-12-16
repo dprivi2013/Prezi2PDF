@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: prezi-pdf-miniapp
+    runtime: docker
+    plan: free
+    autoDeploy: true
+    healthCheckPath: /healthz
+    envVars:
+      - key: MAX_CONCURRENT_JOBS
+        value: "1"
